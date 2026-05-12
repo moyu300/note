@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
 import { getPost } from '../utils/posts'
 
 const route = useRoute()
-const router = useRouter()
 
 const isEdit = computed(() => !!route.params.slug)
 const editSlug = computed(() => route.params.slug as string | undefined)
@@ -37,6 +36,16 @@ const md = new MarkdownIt({
   },
 })
 
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9一-鿿\-]/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    || 'untitled'
+}
+
 const preview = computed(() => md.render(content.value))
 
 async function savePost() {
@@ -46,6 +55,29 @@ async function savePost() {
   }
   saving.value = true
   message.value = ''
+
+  // Prod: download .md file since there's no backend on GitHub Pages
+  if (!import.meta.env.DEV) {
+    const date = new Date().toISOString().slice(0, 10)
+    const file = `---
+title: ${title.value}
+date: ${date}
+description:
+---
+${content.value}`
+    const blob = new Blob([file], { type: 'text/markdown' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${slugify(title.value)}.md`
+    a.click()
+    URL.revokeObjectURL(url)
+    message.value = '已下载 .md 文件，将其放入 src/posts/ 后提交部署即可。'
+    saving.value = false
+    return
+  }
+
+  // Dev: hit Vite plugin API
   try {
     const post = editSlug.value ? getPost(editSlug.value) : null
     const res = await fetch('/api/save-post', {
@@ -69,7 +101,7 @@ async function savePost() {
       message.value = `保存失败: ${data.error}`
     }
   } catch (e: any) {
-    message.value = `请求失败: ${e.message}`
+    message.value = '保存失败，确认 dev server 正在运行 (npm run dev)'
   } finally {
     saving.value = false
   }
@@ -113,7 +145,7 @@ async function savePost() {
         <span v-if="!saving">{{ isEdit ? '保存修改' : '发布文章' }}</span>
         <span v-else>保存中...</span>
       </button>
-      <span v-if="message" class="msg" :class="{ 'msg-error': message.includes('失败') || message.includes('错误') }">{{ message }}</span>
+      <span v-if="message" class="msg" :class="{ 'msg-error': message.includes('失败') || message.includes('未成功') || message.includes('dev server') }">{{ message }}</span>
     </div>
   </div>
 </template>
@@ -227,6 +259,7 @@ async function savePost() {
   display: flex;
   align-items: center;
   gap: 1rem;
+  flex-wrap: wrap;
 }
 
 .btn-save {
