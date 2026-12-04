@@ -15,14 +15,8 @@ const router = createRouter({
       component: () => import('../pages/PostPage.vue'),
     },
     {
-      path: '/write',
-      name: 'write',
-      component: () => import('../pages/WritePage.vue'),
-    },
-    {
-      path: '/write/:slug',
-      name: 'edit',
-      component: () => import('../pages/WritePage.vue'),
+      path: '/:pathMatch(.*)*',
+      redirect: '/',
     },
   ],
 })

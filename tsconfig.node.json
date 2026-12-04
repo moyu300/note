@@ -1,10 +1,9 @@
 {
   "compilerOptions": {
-    "composite": true,
     "skipLibCheck": true,
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true
   },
-  "include": ["vite.config.ts", "vite-plugin-save-post.ts"]
+  "include": ["vite.config.ts", "scripts/validate-posts.ts"]
 }

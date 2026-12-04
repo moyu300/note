@@ -1,7 +1,7 @@
 ---
 title: Hello World
 date: 2026-05-01
-description:
+description: 哈喽世界
 ---
 
 ## 为什么写博客
@@ -49,8 +49,3 @@ export function getAllPosts(): PostMeta[] {
 | Markdown 渲染 | 已完成 | P0 |
 | 代码高亮 | 已完成 | P1 |
 | RSS 订阅 | 待开发 | P2 |
-
----
-
-欢迎关注我的博客，我会持续更新。
-OK啊

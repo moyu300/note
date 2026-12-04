@@ -1,5 +1,6 @@
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
+import { parseFrontmatter, parseMeta } from './frontmatter'
 
 export interface PostMeta {
   slug: string
@@ -9,7 +10,6 @@ export interface PostMeta {
 }
 
 export interface Post extends PostMeta {
-  content: string
   html: string
 }
 
@@ -25,26 +25,6 @@ const md = new MarkdownIt({
   },
 })
 
-// Simple frontmatter parser — avoids gray-matter's Node.js dependencies
-function parseFrontmatter(raw: string): { data: Record<string, string>; content: string } {
-  const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/)
-  if (!match) return { data: {}, content: raw }
-
-  const frontBlock = match[1]!
-  const content = match[2]!
-  const data: Record<string, string> = {}
-
-  for (const line of frontBlock.split('\n')) {
-    const sepIndex = line.indexOf(':')
-    if (sepIndex === -1) continue
-    const key = line.slice(0, sepIndex).trim()
-    const val = line.slice(sepIndex + 1).trim()
-    if (key) data[key] = val
-  }
-
-  return { data, content }
-}
-
 const rawPosts = import.meta.glob('../posts/*.md', {
   query: '?raw',
   import: 'default',
@@ -55,36 +35,36 @@ function slugify(filename: string): string {
   return filename.split('/').pop()?.replace(/\.md$/, '') ?? ''
 }
 
+// import.meta.glob 的 key 形如 ../posts/xxx.md，转成日志里更直观的 src/posts/xxx.md
+function sourcePath(filepath: string): string {
+  return filepath.replace(/^\.\.\//, 'src/')
+}
+
+function readPost(filepath: string, raw: string) {
+  const source = sourcePath(filepath)
+  const { data, content } = parseFrontmatter(raw, source)
+  return { slug: slugify(filepath), ...parseMeta(data, source), content }
+}
+
 export function getAllPosts(): PostMeta[] {
   return Object.entries(rawPosts)
     .map(([filepath, raw]) => {
-      const { data } = parseFrontmatter(raw)
-      return {
-        slug: slugify(filepath),
-        title: data.title ?? slugify(filepath),
-        date: data.date ? new Date(data.date).toISOString().slice(0, 10) : '1970-01-01',
-        description: data.description ?? '',
-      }
+      const { slug, title, date, description } = readPost(filepath, raw)
+      return { slug, title, date, description }
     })
-    .sort((a, b) => (b.date > a.date ? 1 : -1))
+    .sort((a, b) => b.date.localeCompare(a.date))
 }
 
 export function getPost(slug: string): Post | null {
-  const filepath = Object.keys(rawPosts).find(
-    (fp) => slugify(fp) === slug
-  )
+  const filepath = Object.keys(rawPosts).find((fp) => slugify(fp) === slug)
   if (!filepath) return null
 
-  const raw = rawPosts[filepath]
-  const { data, content } = parseFrontmatter(raw)
-  const html = md.render(content)
-
+  const { title, date, description, content } = readPost(filepath, rawPosts[filepath]!)
   return {
     slug,
-    title: data.title ?? slug,
-    date: data.date ? new Date(data.date).toISOString().slice(0, 10) : '1970-01-01',
-    description: data.description ?? '',
-    content,
-    html,
+    title,
+    date,
+    description,
+    html: md.render(content),
   }
 }

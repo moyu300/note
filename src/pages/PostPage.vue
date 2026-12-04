@@ -18,8 +18,6 @@ const post = getPost(route.params.slug as string)
       <footer class="post-footer">
         <div class="footer-line"></div>
         <nav class="footer-nav">
-          <router-link :to="`/write/${post.slug}`" class="edit-link">编辑此文</router-link>
-          <span class="footer-sep">&middot;</span>
           <router-link to="/" class="back-link">&larr; 返回列表</router-link>
         </nav>
       </footer>
@@ -103,23 +101,6 @@ const post = getPost(route.params.slug as string)
   align-items: center;
   justify-content: center;
   gap: 0.6rem;
-}
-
-.edit-link {
-  font-size: 0.9rem;
-  color: var(--accent);
-  text-decoration: none;
-  font-family: var(--font-body);
-  font-weight: 500;
-  transition: color 0.2s;
-}
-
-.edit-link:hover {
-  color: var(--accent-hover);
-}
-
-.footer-sep {
-  color: var(--text-faint);
 }
 
 /* 404 */

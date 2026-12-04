@@ -20,7 +20,7 @@ const posts = getAllPosts()
         <span class="list-line"></span>
         <span class="list-label">文章</span>
       </div>
-      <p v-if="posts.length === 0" class="empty">还没有文章，<router-link to="/write">写一篇吧</router-link>。</p>
+      <p v-if="posts.length === 0" class="empty">还没有文章。</p>
       <div v-else class="cards">
         <PostCard v-for="(post, i) in posts" :key="post.slug" :post="post" :style="{ animationDelay: `${i * 0.08}s` }" />
       </div>
