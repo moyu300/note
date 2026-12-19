@@ -6,7 +6,7 @@ const posts = getAllPosts()
 </script>
 
 <template>
-  <div class="home-page">
+  <div class="home-page container">
     <section class="hero">
       <p class="hero-greeting">欢迎来到</p>
       <h1 class="hero-title">我的博客</h1>

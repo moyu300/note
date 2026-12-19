@@ -137,6 +137,11 @@ a:hover {
   margin: 1.8rem 0 0.6rem;
 }
 
+.post-body h2,
+.post-body h3 {
+  scroll-margin-top: 5.5rem;
+}
+
 .post-body p {
   margin: 0 0 1.2rem;
 }

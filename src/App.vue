@@ -4,7 +4,7 @@ import AppHeader from './components/AppHeader.vue'
 
 <template>
   <AppHeader />
-  <main class="container">
+  <main>
     <router-view />
   </main>
 </template>

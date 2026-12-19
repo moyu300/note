@@ -9,8 +9,43 @@ export interface PostMeta {
   description: string
 }
 
+export interface TocItem {
+  id: string
+  text: string
+  level: number
+}
+
 export interface Post extends PostMeta {
   html: string
+  toc: TocItem[]
+}
+
+interface RenderEnv {
+  toc: TocItem[]
+  headingCounts: Record<string, number>
+}
+
+interface InlineToken {
+  content: string
+  children?: Array<{ type: string; content: string }> | null
+}
+
+function inlineText(token: InlineToken | undefined): string {
+  if (!token) return ''
+  if (!token.children) return token.content
+  return token.children
+    .filter((child) => child.type === 'text' || child.type === 'code_inline' || child.type === 'image')
+    .map((child) => child.content)
+    .join('')
+}
+
+function headingSlug(text: string): string {
+  const slug = text
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
+    .replace(/^-+|-+$/g, '')
+  return slug || 'section'
 }
 
 const md = new MarkdownIt({
@@ -24,6 +59,26 @@ const md = new MarkdownIt({
     return `<pre class="hljs"><code>${md.utils.escapeHtml(str)}</code></pre>`
   },
 })
+
+// 给 h2/h3 生成唯一 id，并收集成文章目录
+md.renderer.rules.heading_open = (tokens, idx, options, env, self) => {
+  const token = tokens[idx]!
+  const level = token.tag === 'h2' ? 2 : token.tag === 'h3' ? 3 : 0
+
+  if (level) {
+    const renderEnv = env as RenderEnv
+    const text = inlineText(tokens[idx + 1])
+    const base = headingSlug(text)
+    const used = renderEnv.headingCounts[base] ?? 0
+    renderEnv.headingCounts[base] = used + 1
+    const id = used === 0 ? base : `${base}-${used}`
+
+    token.attrSet('id', id)
+    renderEnv.toc.push({ id, text, level })
+  }
+
+  return self.renderToken(tokens, idx, options)
+}
 
 const rawPosts = import.meta.glob('../posts/*.md', {
   query: '?raw',
@@ -60,11 +115,14 @@ export function getPost(slug: string): Post | null {
   if (!filepath) return null
 
   const { title, date, description, content } = readPost(filepath, rawPosts[filepath]!)
+  const env: RenderEnv = { toc: [], headingCounts: {} }
+  const html = md.render(content, env)
   return {
     slug,
     title,
     date,
     description,
-    html: md.render(content),
+    html,
+    toc: env.toc,
   }
 }
